@@ -347,17 +347,183 @@ if page == "Overview":
 
     st.plotly_chart(fig3, use_container_width=True)
 
-else:
+elif page == "Energy Monitoring":
+    
     st.markdown(
         '<div class="section-title">Energy Monitoring Records</div>',
         unsafe_allow_html=True
     )
-
     st.dataframe(
         df.sort_values(["date", "hour"], ascending=False),
         use_container_width=True,
         hide_index=True
     )
+    
+# ---------- HOUSEHOLD ENERGY DASHBOARD ----------
+else:
+    st.markdown("""
+    <div class="hero">
+        <h1>Household Energy ⚡</h1>
+        <p>Monitor appliances and understand household electricity consumption.</p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.info("Demo mode: household readings are simulated.")
+
+    # Generate seven days of household energy readings
+    household_rng = np.random.default_rng(21)
+
+    household_dates = pd.date_range(
+        end=pd.Timestamp.today().normalize(),
+        periods=7
+    )
+
+    appliances = [
+        "AC",
+        "Refrigerator",
+        "Geyser",
+        "Lights and Fans",
+        "Standby Devices"
+    ]
+
+    household_records = []
+
+    for date in household_dates:
+        for hour in range(24):
+            for appliance in appliances:
+
+                # Simulated hourly electricity consumption
+                if appliance == "AC":
+                    base = 1.2 if 12 <= hour <= 22 else 0.05
+
+                elif appliance == "Refrigerator":
+                    base = 0.15
+
+                elif appliance == "Geyser":
+                    base = 1.5 if hour in [6, 7, 8, 19, 20, 21] else 0.02
+
+                elif appliance == "Lights and Fans":
+                    base = 0.4 if 6 <= hour <= 23 else 0.08
+
+                else:
+                    base = 0.08
+
+                usage = max(
+                    0,
+                    base + household_rng.normal(0, base * 0.12)
+                )
+
+                household_records.append({
+                    "date": date,
+                    "hour": hour,
+                    "appliance": appliance,
+                    "energy_kwh": round(usage, 3)
+                })
+
+    household_df = pd.DataFrame(household_records)
+
+    # Household consumption calculations
+    household_total = household_df["energy_kwh"].sum()
+
+    household_daily = (
+        household_df.groupby("date")["energy_kwh"].sum()
+    )
+
+    household_average = household_daily.mean()
+
+    appliance_totals = (
+        household_df.groupby("appliance")["energy_kwh"]
+        .sum()
+        .sort_values(ascending=False)
+    )
+
+    highest_appliance = appliance_totals.idxmax()
+
+    # KPI cards
+    h1, h2, h3, h4 = st.columns(4)
+
+    h1.metric("TOTAL CONSUMPTION", f"{household_total:.1f} kWh")
+    h2.metric("DAILY AVERAGE", f"{household_average:.1f} kWh")
+    h3.metric("APPLIANCES", len(appliances))
+    h4.metric("HIGHEST CONSUMER", highest_appliance)
+
+    st.write("")
+
+    # Appliance-wise consumption chart
+    left, right = st.columns(2)
+
+    with left:
+        st.markdown(
+            '<div class="section-title">Appliance-wise Consumption</div>',
+            unsafe_allow_html=True
+        )
+
+        appliance_chart = (
+            appliance_totals.rename_axis("Appliance")
+            .reset_index(name="Energy (kWh)")
+        )
+
+        fig_appliance = px.bar(
+            appliance_chart,
+            x="Appliance",
+            y="Energy (kWh)",
+            color="Appliance",
+            template="plotly_white",
+            title="Total usage by appliance"
+        )
+
+        fig_appliance.update_layout(height=350)
+
+        st.plotly_chart(
+            fig_appliance,
+            use_container_width=True
+        )
+
+    # Hourly consumption chart
+    with right:
+        st.markdown(
+            '<div class="section-title">Hourly Household Usage</div>',
+            unsafe_allow_html=True
+        )
+
+        household_hourly = (
+            household_df.groupby("hour", as_index=False)
+            ["energy_kwh"].sum()
+        )
+
+        fig_hourly = px.area(
+            household_hourly,
+            x="hour",
+            y="energy_kwh",
+            template="plotly_white",
+            title="Total household usage by hour"
+        )
+
+        fig_hourly.update_layout(
+            height=350,
+            xaxis_title="Hour of day",
+            yaxis_title="Energy (kWh)"
+        )
+
+        st.plotly_chart(
+            fig_hourly,
+            use_container_width=True
+        )
+
+    # Appliance consumption table
+    st.markdown(
+        '<div class="section-title">Appliance Consumption Details</div>',
+        unsafe_allow_html=True
+    )
+
+    st.dataframe(
+        appliance_chart.sort_values(
+            "Energy (kWh)", ascending=False
+        ),
+        use_container_width=True,
+        hide_index=True
+    )
+    
 
 st.divider()
 
