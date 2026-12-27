@@ -109,7 +109,11 @@ st.sidebar.divider()
 
 page = st.sidebar.radio(
     "NAVIGATION",
-    ["Overview", "Energy Monitoring"],
+    [
+        "Overview",
+        "Energy Monitoring",
+        "Household Energy"
+    ],
 )
 
 st.sidebar.divider()
